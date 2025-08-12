@@ -1,0 +1,158 @@
+﻿<UserControl x:Class="PowerGridAnalyzer.Views.MainView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:oxy="http://oxyplot.org/wpf"
+             mc:Ignorable="d" 
+             d:DesignHeight="800" d:DesignWidth="1200">
+    <!-- 完整布局结构（包含工具栏、表格、带滚动条的图表区域） -->
+    <Grid>
+        <!-- 定义3行：工具栏(固定高度)、表格(自适应)、图表区域(自适应) -->
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <!-- 工具栏：自动适应高度 -->
+            <RowDefinition Height="*"/>
+            <!-- 表格：占剩余空间的一部分 -->
+            <RowDefinition Height="2*"/>
+            <!-- 图表区域：占剩余空间的更大比例 -->
+        </Grid.RowDefinitions>
+
+        <!-- 兼容版本：移除不支持的属性，修复编译错误 -->
+        <Border Grid.Row="0" Background="#F0F0F0" Padding="15" BorderThickness="1" BorderBrush="#E0E0E0">
+            <Grid VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*" MinWidth="400"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 1. 站点选择 -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
+                    <TextBlock Text="站点:" VerticalAlignment="Center" Margin="0,0,5,0" 
+                       FontSize="12" Foreground="#333333" FontWeight="Medium"/>
+                    <ComboBox ItemsSource="{Binding StationNames}" 
+                     SelectedItem="{Binding SelectedStation}"
+                     Width="120" Height="30" 
+                     FontSize="12" 
+                     BorderBrush="#CCCCCC"
+                     Padding="5,0"/>
+                </StackPanel>
+
+                <!-- 2. 日期区间选择（移除Spacing属性，改用Margin控制间距） -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- 开始日期 -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <TextBlock Text="开始:" VerticalAlignment="Center" Margin="0,0,5,0" 
+                           FontSize="12" Foreground="#333333"/>
+                        <DatePicker SelectedDate="{Binding StartDate}" 
+                           Width="160" Height="30" 
+                           FontSize="12"
+                           BorderBrush="#CCCCCC"
+                           Padding="5,0"/>
+                    </StackPanel>
+
+                    <!-- 间隔符"至" -->
+                    <TextBlock Text="至" VerticalAlignment="Center" 
+                       FontSize="12" Foreground="#666666"
+                       Margin="0,2,10,0"/>
+
+                    <!-- 结束日期 -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="结束:" VerticalAlignment="Center" Margin="0,0,5,0" 
+                           FontSize="12" Foreground="#333333"/>
+                        <DatePicker SelectedDate="{Binding EndDate}" 
+                           Width="160" Height="30" 
+                           FontSize="12"
+                           BorderBrush="#CCCCCC"
+                           Padding="5,0"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- 3. 操作按钮（移除CornerRadius属性，改用默认样式） -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
+                    <Button Content="查询" Command="{Binding QueryCommand}" 
+                    Height="30" Width="65" 
+                    FontSize="12"
+                    Background="#2C6ECB" Foreground="White"
+                    BorderThickness="0"
+                    Padding="0" Margin="0,0,8,0"/>
+                    <Button Content="刷新" Command="{Binding RefreshCommand}" 
+                    Height="30" Width="65" 
+                    FontSize="12"
+                    Background="#FFFFFF" Foreground="#333333"
+                    BorderBrush="#CCCCCC"
+                    Padding="0" Margin="0,0,8,0"/>
+                    <Button Content="导入Excel" Command="{Binding ImportCommand}" 
+                    Height="30" Width="80" 
+                    FontSize="12"
+                    Background="#FFFFFF" Foreground="#333333"
+                    BorderBrush="#CCCCCC"
+                    Padding="0"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+
+
+        <!-- 2. 表格区域（第1行）- 确保在滚动容器之外 -->
+        <DataGrid Grid.Row="1" 
+              ItemsSource="{Binding PowerData}"
+              AutoGenerateColumns="False"
+              IsReadOnly="True"
+              Margin="5">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="时间" 
+                               Binding="{Binding Timestamp, StringFormat=yyyy-MM-dd HH:mm:ss}" 
+                               Width="180"/>
+                <DataGridTextColumn Header="变电站" Binding="{Binding StationName}" Width="100"/>
+                <DataGridTextColumn Header="电压(kV)" Binding="{Binding Voltage, StringFormat=F2}" Width="80"/>
+                <DataGridTextColumn Header="电流(A)" Binding="{Binding Current, StringFormat=F2}" Width="80"/>
+                <DataGridTextColumn Header="功率(MW)" Binding="{Binding Power, StringFormat=F2}" Width="80"/>
+                <DataGridTextColumn Header="频率(Hz)" Binding="{Binding Frequency, StringFormat=F2}" Width="80"/>
+                <DataGridTextColumn Header="负荷率(%)" Binding="{Binding LoadFactor, StringFormat=F2}" Width="80"/>
+                <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="80"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- 3. 图表区域（第2行）- 带滚动条的4×1布局 -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="5">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="300"/>
+                    <!-- 固定高度避免压缩 -->
+                    <RowDefinition Height="300"/>
+                    <RowDefinition Height="300"/>
+                    <RowDefinition Height="300"/>
+                    <RowDefinition Height="10"/>
+                    <!-- 底部留白 -->
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <!-- 横向占满 -->
+                </Grid.ColumnDefinitions>
+
+                <!-- 负荷曲线图（第1行） -->
+                <GroupBox Header="负荷曲线图" Grid.Row="0" Grid.Column="0" Margin="2,5">
+                    <oxy:PlotView Model="{Binding LoadChartModel}" Margin="2"/>
+                </GroupBox>
+
+                <!-- 电压时间轴图（第2行） -->
+                <GroupBox Header="电压时间轴图" Grid.Row="1" Grid.Column="0" Margin="2,5">
+                    <oxy:PlotView Model="{Binding VoltageChartModel}" Margin="2"/>
+                </GroupBox>
+
+                <!-- 功率柱状图（第3行） -->
+                <GroupBox Header="功率柱状图" Grid.Row="2" Grid.Column="0" Margin="2,5">
+                    <oxy:PlotView Model="{Binding BarChartModel}" Margin="2"/>
+                </GroupBox>
+
+                <!-- 状态分布饼图（第4行） -->
+                <GroupBox Header="状态分布饼图" Grid.Row="3" Grid.Column="0" Margin="2,5">
+                    <oxy:PlotView Model="{Binding PieChartModel}" Margin="2"/>
+                </GroupBox>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+
+</UserControl>
